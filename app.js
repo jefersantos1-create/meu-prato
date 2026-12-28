@@ -167,7 +167,7 @@ const mesmoTipo = (a, b) => a === b || (OPCOES[a] && OPCOES[a] === OPCOES[b] && 
 function sugestoes(d) { return [...new Set([...(d.sugestoes || []), ...FALTOU[d.ref]])].filter(i => ALIMENTOS.some(a => a[0] === i) && !d.itens.some(x => x.g > 0 && mesmoTipo(x.id, i))).slice(0, 5); }
 
 /* ---------- 4 telas ---------- */
-const S = { tela: 'abrindo', dia: hoje(), semana: segunda(hoje()), folha: null, draft: null, msg: '' };
+const S = { descricao: '', refazer: false, foto: '', tela: 'abrindo', dia: hoje(), semana: segunda(hoje()), folha: null, draft: null, msg: '' };
 const IC = {
   cam: '<svg aria-hidden="true" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M3 8.5h4l1.6-2.5h6.8L17 8.5h4V19H3z"/><circle cx="12" cy="13.3" r="3.4"/></svg>',
   esq: '<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>',
@@ -256,7 +256,8 @@ function telaConferir() {
   <div class="entre heroi" style="align-items:flex-end"><p class="suave" id="faixa">${faixa(t.k, d)}</p><div class="num g44"><span id="total">${br(t.k)}</span> <small>kcal</small></div></div>
   <div class="lista" style="padding-right:8px">${d.itens.length ? d.itens.map((i, n) => `<div class="item"><div class="n">${esc(i.nome)}<span id="k${n}">${linhaItem(i)}</span></div><button data-a="menos" data-v="${n}" aria-label="Diminuir ${esc(i.nome)}">−</button><input id="g${n}" data-g="${n}" inputmode="decimal" value="${br(i.g)}" aria-label="Gramas de ${esc(i.nome)}"><button data-a="mais" data-v="${n}" aria-label="Aumentar ${esc(i.nome)}">+</button>${OPCOES[i.id] ? `<div class="opcoes" role="group" aria-label="Quantidade de ${esc(i.nome)}">${OPCOES[i.id].map(o => `<button data-a="opcao" data-v="${n}:${o[1]}" aria-pressed="${i.g === o[1]}">${o[0]}<span>${o[1]} ${LIQUIDO.has(i.id) ? 'ml' : 'g'}</span></button>`).join('')}</div>` : ''}</div>`).join('') : '<p class="suave" style="padding:18px 0">Nenhum alimento ainda.</p>'}</div>
   <section class="dica"><h2>${esc(d.pergunta || 'Faltou algo?')}</h2><p>Toque para acrescentar e depois escolha a quantidade.</p><div class="chips">${sugestoes(d).map(i => `<button data-a="faltou" data-v="${i}">+ ${esc(CURTO[i] || ALIMENTOS.find(a => a[0] === i)[1])}</button>`).join('')}</div></section>
-  <div class="tres"><button class="contorno" data-a="folha" data-v="buscar">Buscar</button><button class="contorno" data-a="folha" data-v="texto">Escrever</button><button class="contorno" data-a="foto">Foto</button></div>
+  ${d.foto ? '<button class="contorno" data-a="explicar">Explicar melhor a foto e recalcular</button>' : ''}
+  <div><h2 style="margin-bottom:8px">Acrescentar outro alimento</h2><div class="tres"><button class="contorno" data-a="folha" data-v="buscar">Buscar</button><button class="contorno" data-a="maisTexto">Escrever</button><button class="contorno" data-a="foto">Foto</button></div></div>
   <p class="suave">Quantidade em gramas. Zere para tirar um alimento.${temEst ? ' Os marcados com “estimado” não estão na tabela.' : ''}</p>
   <button class="cheio" data-a="salvarRef">Salvar ${esc(nomeRef(d.ref).toLowerCase())}</button>
   ${d.itens.length ? '<button class="acao" data-a="folha" data-v="favorito">Guardar como prato habitual</button>' : ''}${d.id ? '<button class="acao" data-a="apagarRef" style="color:#8A1F2B">Apagar esta refeição</button>' : ''}`;
@@ -274,10 +275,10 @@ const telaBloqueada = () => `<div style="padding-top:8vh">${IC.prato}</div><h1 s
 
 function camposPerfil(p) {
   const op = (l, v) => l.map(o => `<option value="${o[0]}" ${String(v) === String(o[0]) ? 'selected' : ''}>${o[1]}</option>`).join('');
-  return `<label>Como quer ser chamada<input name="nome" maxlength="40" value="${esc(p.nome)}"></label>
+  return `<label>Nome ou apelido<input name="nome" maxlength="40" value="${esc(p.nome)}"></label>
   <div class="dois"><label>Nascimento<input name="nascimento" type="date" max="${hoje()}" value="${esc(p.nascimento)}" required></label><label>Altura, cm<input name="altura" inputmode="decimal" value="${esc(p.altura ? br(p.altura) : '')}" required></label></div>
   <label>Sexo biológico, para a fórmula<select name="sexo">${op([['mulher', 'Mulher'], ['homem', 'Homem']], p.sexo || 'mulher')}</select></label>
-  <label>Rotina<select name="rotina">${op([['1.2', 'Fico a maior parte do dia sentada'], ['1.375', 'Leve: ando ou treino 1 a 3 vezes por semana'], ['1.55', 'Ativa: treino 3 a 5 vezes por semana'], ['1.725', 'Muito ativa: treino pesado quase todo dia']], p.rotina || '1.2')}</select></label>
+  <label>Rotina<select name="rotina">${op([['1.2', 'Passo quase o dia todo sem me movimentar'], ['1.375', 'Leve: ando ou treino 1 a 3 vezes por semana'], ['1.55', 'Ativa: treino 3 a 5 vezes por semana'], ['1.725', 'Muito ativa: treino pesado quase todo dia']], p.rotina || '1.2')}</select></label>
   <label>Objetivo<select name="objetivo">${op([['300', 'Perder gordura aos poucos'], ['400', 'Perder gordura em ritmo médio'], ['500', 'Perder gordura no ritmo máximo do app'], ['manter', 'Manter o peso']], p.objetivo === 'manter' ? 'manter' : p.corte || 300)}</select></label>
   <label>Peso que quer alcançar, kg (opcional)<input name="pesoAlvo" inputmode="decimal" value="${p.pesoAlvo ? br(p.pesoAlvo, 1) : ''}"></label>
   <fieldset><legend>Marque se for o seu caso</legend>${SAUDE.map(s => `<label class="marca"><input type="checkbox" name="saude" value="${s[0]}" ${(p.saude || []).includes(s[0]) ? 'checked' : ''}>${s[1]}</label>`).join('')}</fieldset>
@@ -290,7 +291,8 @@ const telaInicio = () => `<div><h1 class="num g44">Vamos começar</h1><p style="
 const dataCampo = v => `<label>Data<input name="dia" type="date" max="${hoje()}" value="${v || S.dia}" required></label>`;
 const FOLHAS = {
   registrar: () => { const fav = Dados.todos('favorito'); return `<h2>Registrar</h2><label>Refeição<select id="qualRef">${REF.map(r => `<option value="${r[0]}" ${S.ref === r[0] ? 'selected' : ''}>${r[1]}</option>`).join('')}</select></label><button class="cheio" data-a="foto">${IC.cam}Fotografar prato</button><div class="tres"><button class="contorno" data-a="galeria">Galeria</button><button class="contorno" data-a="irTexto">Escrever</button><button class="contorno" data-a="irBuscar">Buscar</button></div><p class="suave">Dica: deixe o garfo ao lado do prato e fotografe de cima. A foto é lida e descartada.</p>${fav.length ? `<h2>Pratos habituais</h2><div class="lista">${fav.map(f => `<div class="linha"><button class="cresce" data-a="usarFav" data-v="${f.id}" style="text-align:left;min-height:52px">${esc(f.dados.nome)} <span class="suave">${br(totItens(f.dados.itens).k)} kcal</span></button><button class="acao" data-a="apagarFav" data-v="${f.id}" aria-label="Tirar ${esc(f.dados.nome)}">Tirar</button></div>`).join('')}</div>` : ''}`; },
-  texto: () => `<form data-f="texto"><h2>O que você comeu?</h2><label>Escreva ou use o microfone do teclado<textarea name="texto" maxlength="600" required placeholder="2 colheres de arroz, 1 concha de feijão, um bife e salada com azeite"></textarea></label><p class="erro" role="alert"></p><button class="cheio">Calcular</button></form>`,
+  detalhe: () => `<form data-f="detalhe"><h2>${S.refazer ? 'Explicar melhor a foto' : 'Quer contar algo que a foto não mostra?'}</h2><img class="previa" src="${S.foto}" alt="Foto escolhida"><label>Opcional: escreva ou fale pelo microfone do teclado<textarea name="texto" maxlength="600" placeholder="Panqueca com 2 colheres de aveia, 1 ovo e tomate. Comi metade.">${esc(S.descricao)}</textarea></label>${S.refazer ? '<p class="suave">Os alimentos lidos desta foto serão trocados. Os que você acrescentou continuam.</p>' : ''}<p class="erro" role="alert"></p><button class="cheio">Calcular</button>${S.refazer ? '' : '<button type="button" class="acao" data-a="galeria">Trocar a foto</button>'}</form>`,
+  texto: () => `<form data-f="texto"><h2>O que você comeu?</h2><label>Escreva ou use o microfone do teclado<textarea name="texto" maxlength="600" required placeholder="2 colheres de arroz, 1 concha de feijão, um bife e salada com azeite">${esc(S.descricao)}</textarea></label><p class="erro" role="alert"></p><button class="cheio">Calcular</button></form>`,
   buscar: () => `<h2>Buscar alimento</h2><input class="busca" id="busca" type="search" placeholder="Ex.: feijão, ovo, banana" aria-label="Buscar alimento" autocomplete="off"><div id="achados"><p class="suave">Digite ao menos 2 letras.</p></div><button class="acao" data-a="folha" data-v="manual">Não achei: digitar pelo rótulo</button>`,
   porcao: () => { const a = S.alim; return `<form data-f="porcao"><h2>${esc(a[1])}</h2><p class="suave">${br(a[2])} kcal em 100 g${a[0] > 1000 ? ', valor médio' : ''}</p>${OPCOES[a[0]] ? `<div class="opcoes">${OPCOES[a[0]].map(o => `<button type="button" data-a="medida" data-v="${o[1]}">${o[0]}<span>${o[1]} ${LIQUIDO.has(a[0]) ? 'ml' : 'g'}</span></button>`).join('')}</div>` : a[7] ? `<div class="tres">${[1, 2, 3].map(n => `<button type="button" class="contorno" data-a="medida" data-v="${n * a[8]}">${n} × ${esc(a[7])}</button>`).join('')}</div>` : ''}<label>Quantidade em gramas<input name="g" inputmode="decimal" value="${a[8] ? br(a[8], a[8] % 1 ? 1 : 0) : 100}" required></label><p class="erro" role="alert"></p><button class="cheio">Acrescentar</button></form>`; },
   manual: () => `<form data-f="manual"><h2>Pelo rótulo</h2><p class="suave">Copie a coluna de 100 g (ou 100 ml) da tabela nutricional.</p><label>Nome<input name="nome" maxlength="60" required></label><div class="dois"><label>Calorias<input name="k" inputmode="decimal" required></label><label>Proteína, g<input name="p" inputmode="decimal"></label><label>Carboidrato, g<input name="c" inputmode="decimal"></label><label>Gordura, g<input name="l" inputmode="decimal"></label><label>Fibra, g<input name="f" inputmode="decimal"></label><label>Quanto comeu, g<input name="g" inputmode="decimal" required></label></div><p class="erro" role="alert"></p><button class="cheio">Acrescentar</button></form>`,
@@ -356,15 +358,18 @@ async function lerIA(corpo, foto) {
     if (DEMO) { await new Promise(z => setTimeout(z, 900)); r = window.DEMO_IA ? window.DEMO_IA(corpo) : { itens: [{ id: 3, nome: 'Arroz branco', gramas: 120 }, { id: 561, nome: 'Feijão', gramas: 100 }, { id: 410, nome: 'Frango grelhado', gramas: 110 }, { id: 260, nome: 'Azeite', gramas: 8 }], pergunta: 'Teve suco ou refrigerante?', sugestoes: [480, 215] }; }
     else {
       const { data: { session } } = await sb.auth.getSession(); if (!session) throw { erro: 'login' };
-      const x = await fetch(CONFIG.url + '/functions/v1/ler-prato', { method: 'POST', headers: { Authorization: 'Bearer ' + session.access_token, apikey: CONFIG.chave, 'Content-Type': 'application/json' }, body: JSON.stringify(corpo) });
+      const x = await fetch(CONFIG.url + '/functions/v1/ler-prato', { method: 'POST', headers: { Authorization: 'Bearer ' + session.access_token, apikey: CONFIG.chave, 'Content-Type': 'application/json' }, body: JSON.stringify(corpo), signal: AbortSignal.timeout?.(75000) });
       r = await x.json().catch(() => ({})); if (!x.ok) throw r;
     }
   } catch (e) { erro = ERROS[e?.erro] || (navigator.onLine === false ? 'Sem internet. Use a busca de alimentos, que funciona sem rede.' : 'Não consegui ler agora. Tente de novo ou use a busca.'); }
   if (n !== leitura || S.folha !== 'lendo') return;
   if (!erro && !r.itens?.length) erro = 'Não encontrei comida. Tente outra foto ou escreva o que comeu.';
-  if (erro) { folha(null); aviso(erro, 'Buscar', () => { if (S.tela !== 'conferir') { abrirDraft(S.ref || refPelaHora()); ir('conferir'); } folha('buscar'); }); return; }
+  if (erro) { folha(foto ? 'detalhe' : 'texto'); $('.folha .erro').textContent = erro; return; }
+  const lote = Date.now();
+  if (foto && S.refazer && S.draft) S.draft.itens = S.draft.itens.filter(i => i.ia !== S.draft.lote);
+  S.refazer = false;
   const lim = (v, m) => Math.max(0, Math.min(m, Number(v) || 0));
-  acrescentar(r.itens.slice(0, 25).map(i => { const a = ALIMENTOS.find(z => z[0] === i.id), g = Math.round(lim(i.gramas, 3000)); return a ? itemDe(a, g, true) : { id: 0, nome: String(i.nome || 'Alimento').slice(0, 60), g, k: lim(i.kcal, 900), p: lim(i.proteina, 100), c: lim(i.carboidrato, 100), l: lim(i.gordura, 100), f: lim(i.fibra, 100), ia: 1, est: 1 }; }), { foto: foto || S.draft?.foto, pergunta: String(r.pergunta || '').slice(0, 90), sugestoes: (r.sugestoes || []).map(Number) });
+  acrescentar(r.itens.slice(0, 25).map(i => { const a = ALIMENTOS.find(z => z[0] === i.id), g = Math.round(lim(i.gramas, 3000)); return a ? { ...itemDe(a, g), ia: lote } : { id: 0, nome: String(i.nome || 'Alimento').slice(0, 60), g, k: lim(i.kcal, 900), p: lim(i.proteina, 100), c: lim(i.carboidrato, 100), l: lim(i.gordura, 100), f: lim(i.fibra, 100), ia: lote, est: 1 }; }), { ...(foto ? { foto, descricao: S.descricao, lote } : {}), pergunta: String(r.pergunta || '').slice(0, 90), sugestoes: (r.sugestoes || []).map(Number) });
 }
 
 const A = {
@@ -376,8 +381,9 @@ const A = {
   registrar(v) { S.ref = v || refPelaHora(); if (S.tela !== 'hoje') S.dia = hoje(); folha('registrar'); },
   abrirRef(v) { S.ref = v; abrirDraft(v); ir('conferir'); },
   repetir(v) { S.ref = v; abrirDraft(v, refDoDia(soma(S.dia, -1), v).flatMap(r => structuredClone(r.dados.itens))); ir('conferir'); },
-  foto() { S.ref = S.tela === 'conferir' ? S.draft.ref : refEscolhida(); $('#camera').click(); }, galeria() { S.ref = refEscolhida(); $('#galeria').click(); },
-  irTexto() { S.ref = refEscolhida(); folha('texto'); }, irBuscar() { S.ref = refEscolhida(); folha('buscar'); },
+  foto() { S.ref = S.tela === 'conferir' ? S.draft.ref : refEscolhida(); $('#camera').click(); }, galeria() { if (S.folha !== 'detalhe') S.ref = S.tela === 'conferir' ? S.draft.ref : refEscolhida(); $('#galeria').click(); },
+  irTexto() { S.ref = refEscolhida(); S.descricao = ''; folha('texto'); }, maisTexto() { S.descricao = ''; folha('texto'); },
+  explicar() { S.ref = S.draft.ref; S.foto = S.draft.foto; S.descricao = S.draft.descricao || ''; S.refazer = true; folha('detalhe'); }, irBuscar() { S.ref = refEscolhida(); folha('buscar'); },
   alimento(v) { S.alim = ALIMENTOS.find(a => a[0] === +v); folha('porcao'); },
   medida(v) { document.querySelector('.folha [name=g]').value = br(+v, +v % 1 ? 1 : 0); },
   menos(v) { const i = S.draft.itens[+v]; mudaG(+v, i.g - (i.g <= 20 ? 1 : 10)); }, mais(v) { const i = S.draft.itens[+v]; mudaG(+v, i.g + (i.g < 20 ? 1 : 10)); },
@@ -439,7 +445,8 @@ const F = {
   dia(fd) { const n = k => lerNum(fd.get(k)), d = { forca: n('forca'), cardio: n('cardio'), passos: n('passos'), sono: n('sono'), fome: +fd.get('fome') || null, ciclo: fd.has('ciclo') }; if ([['forca', 600], ['cardio', 900], ['passos', 100000], ['sono', 24]].some(([k, m]) => d[k] != null && !faixaOk(d[k], 0, m))) return 'Confira os números.'; Dados.gravar('dia', S.dia, d, doDiaUm('dia', S.dia)?.id); folha(null); pintar(); },
   porcao(fd) { const g = lerNum(fd.get('g')); if (!faixaOk(g, .5, 5000)) return 'Confira a quantidade.'; acrescentar([itemDe(S.alim, g)]); },
   manual(fd) { const v = {}; for (const k of 'kpclfg') v[k] = lerNum(fd.get(k)) ?? 0; if (!fd.get('nome').trim() || !faixaOk(v.k, 0, 900) || !faixaOk(v.g, .5, 5000) || 'pclf'.split('').some(k => !faixaOk(v[k], 0, 100))) return 'Confira os números: eles devem ser por 100 g.'; acrescentar([{ id: 0, nome: fd.get('nome').trim(), ...v }]); },
-  texto(fd) { lerIA({ texto: fd.get('texto') }); },
+  texto(fd) { S.descricao = fd.get('texto').trim(); lerIA({ texto: S.descricao }); },
+  detalhe(fd) { S.descricao = fd.get('texto').trim(); lerIA({ imagem: S.foto.split(',')[1], texto: S.descricao }, S.foto); },
   favorito(fd) { Dados.gravar('favorito', hoje(), { nome: fd.get('nome').trim(), itens: S.draft.itens.filter(i => i.g > 0) }); folha(null); aviso('Guardado em pratos habituais'); }
 };
 
@@ -467,7 +474,7 @@ document.addEventListener('input', e => {
 });
 for (const id of ['camera', 'galeria']) $('#' + id).addEventListener('change', async e => {
   const arq = e.target.files[0]; e.target.value = ''; if (!arq) return;
-  try { const foto = await reduzir(arq); await lerIA({ imagem: foto.split(',')[1] }, foto); } catch (x) { folha(null); aviso('Não consegui abrir essa foto. Tente outra.'); }
+  try { const mesma = S.folha === 'detalhe', escrito = mesma ? $('.folha textarea').value : ''; S.foto = await reduzir(arq); S.descricao = escrito; S.refazer = false; folha('detalhe'); } catch (x) { folha(null); aviso('Não consegui abrir essa foto. Tente outra.'); }
 });
 const editando = () => S.folha || ['conferir', 'inicio', 'entrar'].includes(S.tela);
 async function atualizar() { if (!Dados.uid || DEMO) return; const h = hoje(); if (S.visto && S.visto !== h && S.dia === S.visto) { S.dia = h; S.semana = segunda(h); } S.visto = h; await Dados.sincronizar(); if (!editando()) pintar(); }
