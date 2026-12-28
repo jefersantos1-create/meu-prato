@@ -19,7 +19,7 @@ const semAcento = t => String(t).normalize('NFD').replace(/[\u0300-\u036f]/g, ''
 const novoId = () => crypto.randomUUID ? crypto.randomUUID() : '10000000-1000-4000-8000-100000000000'.replace(/[018]/g, c => (+c ^ crypto.getRandomValues(new Uint8Array(1))[0] & 15 >> +c / 4).toString(16));
 const media = a => a.length ? a.reduce((s, x) => s + x, 0) / a.length : null;
 
-const REF = [['cafe', 'Café da manhã', '#F2B33D'], ['almoco', 'Almoço', '#5B2A6E'], ['lanche', 'Lanche', '#C7587A'], ['jantar', 'Jantar', '#8E6BB0'], ['outros', 'Beliscos e bebidas', '#6E8A3A']];
+const REF = [['cafe', 'Café da manhã', '#F2B33D'], ['almoco', 'Almoço', '#FF7F57'], ['lanche', 'Lanche', '#F49AC1'], ['jantar', 'Jantar', '#7FB8EE'], ['outros', 'Beliscos e bebidas', '#9CCB6B']];
 const nomeRef = k => (REF.find(r => r[0] === k) || REF[4])[1];
 const DEMO = !!window.DEMO || /[?&]demo\b/.test(location.search);
 
@@ -146,18 +146,23 @@ const IC = {
   dir: '<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg>',
   prato: '<svg aria-hidden="true" width="96" height="96" viewBox="0 0 96 96"><circle cx="48" cy="48" r="46" fill="#5B2A6E"/><circle cx="48" cy="48" r="34" fill="#fff"/><path d="M48 48V22A26 26 0 0 0 23 53z" fill="#F2B33D"/><path d="M48 48L23 53a26 26 0 0 0 25 21z" fill="#7A3E22"/><path d="M48 48v26a26 26 0 0 0 0-52z" fill="#5E9A4B"/></svg>'
 };
-const topoDatas = (rot, aAnt, aProx, fim, nomes) => `<div class="entre topo"><button data-a="${aAnt}" aria-label="${nomes[0]}">${IC.esq}</button><span class="suave" style="font-size:15px">${esc(rot)}</span><button data-a="${aProx}" aria-label="${nomes[1]}" ${fim ? 'disabled' : ''}>${IC.dir}</button></div>`;
-const fina = (v, m) => `<div class="fina"><i style="width:${m ? Math.min(100, v / m * 100) : 0}%"></i></div>`;
+const topoDatas = (rot, aAnt, aProx, fim, nomes, extra = '') => `<section class="caixa"><div class="entre topo"><button data-a="${aAnt}" aria-label="${nomes[0]}">${IC.esq}</button><strong>${esc(rot)}</strong><button data-a="${aProx}" aria-label="${nomes[1]}" ${fim ? 'disabled' : ''}>${IC.dir}</button></div>${extra}</section>`;
+const LETRAS = ['seg', 'ter', 'qua', 'qui', 'sex', 'sáb', 'dom'];
+function tiraDias() {
+  const ini = segunda(S.dia), h = hoje();
+  return `<div class="dias">${LETRAS.map((l, i) => { const d = soma(ini, i), tem = Dados.doDia('refeicao', d).length > 0; return `<button data-a="dia" data-v="${d}" class="${tem ? 'tem' : ''}" ${d > h ? 'disabled' : ''} ${d === S.dia ? 'aria-current="date"' : ''} aria-label="${dataBr(d, { weekday: 'long', day: 'numeric', month: 'long' })}${tem ? ', com registro' : ''}"><span>${l}</span><b>${deIso(d).getDate()}</b></button>`; }).join('')}</div>`;
+}
+const fina = (v, m, c) => `<div class="fina"><i style="width:${m ? Math.min(100, v / m * 100) : 0}%${c ? `;background:${c}` : ''}"></i></div>`;
 
 function telaHoje() {
   const t = totDia(S.dia), m = metas(), ag = aguaDia(S.dia), resta = m.kcal ? Math.round(m.kcal - t.k) : null, ehHoje = S.dia === hoje();
-  const rot = (ehHoje ? 'Hoje, ' : '') + dataBr(S.dia, { weekday: ehHoje ? undefined : 'long', day: 'numeric', month: 'long' });
+  const rot = (ehHoje ? 'Hoje, ' : '') + dataBr(S.dia, { day: 'numeric', month: 'long' });
   const segs = REF.filter(r => t.por[r[0]]).map(r => `<i style="flex:${t.por[r[0]]} 1 0;background:${r[2]}"></i>`).join('');
   let cab;
   if (m.kcal) cab = `<div style="font-size:17px;font-weight:500">${resta >= 0 ? (ehHoje ? 'Ainda cabem hoje' : 'Sobraram') : 'Acima da meta'}</div><h1 class="num g72">${br(Math.abs(resta))} <small>kcal</small></h1>
-    <div class="barra" aria-hidden="true">${segs}${resta > 0 ? `<i style="flex:${resta} 1 0;background:var(--vazio)"></i>` : ''}</div>
+    <div class="barra" aria-hidden="true">${segs}${resta > 0 ? `<i style="flex:${resta} 1 0;background:var(--trilho)"></i>` : ''}</div>
     <p class="suave">${br(t.k)} de ${br(m.kcal)} kcal${m.origem === 'prof' ? ', meta da nutricionista' : ''}${resta < 0 ? '. O que conta é a média da semana.' : ''}</p>`;
-  else cab = `<div style="font-size:17px;font-weight:500">Consumido</div><h1 class="num g72">${br(t.k)} <small>kcal</small></h1><div class="barra" aria-hidden="true">${segs || '<i style="flex:1;background:var(--vazio)"></i>'}</div>
+  else cab = `<div style="font-size:17px;font-weight:500">Consumido</div><h1 class="num g72">${br(t.k)} <small>kcal</small></h1><div class="barra" aria-hidden="true">${segs || '<i style="flex:1;background:var(--trilho)"></i>'}</div>
     <p class="suave">${m.motivo ? 'Sem meta automática no seu caso. Digite a meta da nutricionista em Corpo.' : 'Complete seus dados em Corpo para ver a meta.'}</p>`;
   const linhas = REF.map(r => {
     const rs = refDoDia(S.dia, r[0]);
@@ -167,26 +172,26 @@ function telaHoje() {
   }).join('');
   const d = doDiaUm('dia', S.dia)?.dados || {};
   const partes = [d.forca && `força ${br(d.forca)} min`, d.cardio && `cardio ${br(d.cardio)} min`, d.passos && `${br(d.passos)} passos`, d.sono && `sono ${br(d.sono, d.sono % 1 ? 1 : 0)} h`, d.ciclo && 'menstruação', d.fome && `fome ${['', 'baixa', 'normal', 'alta'][d.fome]}`].filter(Boolean);
-  return `${topoDatas(rot, 'diaAnt', 'diaProx', ehHoje, ['Dia anterior', 'Dia seguinte'])}
-  <section>${cab}</section>
+  return `${topoDatas(rot, 'diaAnt', 'diaProx', segunda(S.dia) >= segunda(hoje()), ['Semana anterior', 'Semana seguinte'], tiraDias())}
+  <section class="heroi">${cab}</section>
   <div class="lista">${linhas}</div>
-  <section class="cartao"><div class="tres" style="gap:14px">${[['Proteína', t.p, m.prot], ['Fibra', t.f, m.fibra], ['Gordura', t.l, null]].map(x => `<div><div class="suave">${x[0]}</div><div style="font-weight:600;margin:2px 0 8px">${br(x[1])}${x[2] ? ` de ${br(x[2])}` : ''} g</div>${x[2] ? fina(x[1], x[2]) : ''}</div>`).join('')}</div></section>
+  <section class="cartao"><div class="tres" style="gap:14px">${[['Proteína', t.p, m.prot, '#FF7F57'], ['Fibra', t.f, m.fibra, '#6FA83A'], ['Gordura', t.l, null]].map(x => `<div><div class="suave">${x[0]}</div><div style="font-weight:600;margin:2px 0 8px">${br(x[1])}${x[2] ? ` de ${br(x[2])}` : ''} g</div>${x[2] ? fina(x[1], x[2], x[3]) : ''}</div>`).join('')}</div></section>
   <section class="agua"><div class="entre"><h2>Água</h2><span style="font-size:15px;font-weight:500">${br(ag / 1000, 1)}${m.agua ? ` de ${br(m.agua / 1000, 1)}` : ''} L</span></div>${fina(ag, m.agua || 0)}
     <div class="tres">${[200, 300, 500].map(n => `<button data-a="agua" data-v="${n}">+${n} ml</button>`).join('')}</div>${ag ? '<button class="acao" data-a="aguaMenos">Desfazer último copo</button>' : ''}</section>
-  <button class="cartao entre" data-a="folha" data-v="dia" style="text-align:left"><span><h2>Como foi o dia</h2><span class="suave">${partes.length ? esc(partes.join(' · ')) : 'Treino, passos, sono e fome'}</span></span><span class="acao" style="display:grid;align-items:center">${partes.length ? 'Editar' : 'Anotar'}</span></button>`;
+  <button class="cartao lilas entre" data-a="folha" data-v="dia" style="text-align:left"><span><h2>Como foi o dia</h2><span class="suave">${partes.length ? esc(partes.join(' · ')) : 'Treino, passos, sono e fome'}</span></span><span class="acao" style="display:grid;align-items:center">${partes.length ? 'Editar' : 'Anotar'}</span></button>`;
 }
 
 function telaSemana() {
   const s = resumoSemana(S.semana), m = metas(), max = Math.max(m.kcal || 0, ...s.d.map(x => x.k), 1200) * 1.08, H = 128, y = v => 24 + H - v / max * H;
-  const barras = s.d.map((x, i) => { const cx = 4 + i * 46; return (x.k ? `<rect x="${cx}" y="${y(x.k).toFixed(1)}" width="34" height="${(x.k / max * H).toFixed(1)}" rx="8" fill="${x.dia === hoje() || x.n < 2 ? '#B79CC4' : '#5B2A6E'}"/>` : x.futuro ? '' : `<rect x="${cx + 1}" y="${24 + H - 40}" width="32" height="39" rx="8" fill="none" stroke="#A795B0" stroke-dasharray="4 4"/>`) + `<text x="${cx + 17}" y="172" fill="#64556B">${['seg', 'ter', 'qua', 'qui', 'sex', 'sáb', 'dom'][i]}</text>`; }).join('');
+  const barras = s.d.map((x, i) => { const cx = 4 + i * 46; return (x.k ? `<rect x="${cx}" y="${y(x.k).toFixed(1)}" width="34" height="${(x.k / max * H).toFixed(1)}" rx="8" fill="${x.dia === hoje() || x.n < 2 ? '#B79CC4' : '#5B2A6E'}"/>` : x.futuro ? '' : `<rect x="${cx + 1}" y="${24 + H - 40}" width="32" height="39" rx="8" fill="none" stroke="#A795B0" stroke-dasharray="4 4"/>`) + `<text x="${cx + 17}" y="172" fill="#64556B">${LETRAS[i]}</text>`; }).join('');
   const rot = `${dataBr(S.semana, { day: 'numeric', month: 'short' })} a ${dataBr(soma(S.semana, 6), { day: 'numeric', month: 'short' })}`;
   const dif = m.kcal && s.media ? Math.round(s.media - m.kcal) : null;
   const mar = (v, t, c) => `<div class="marco" style="border-color:${c}"><div class="num g26">${v}</div><div class="suave">${t}</div></div>`;
   return `${topoDatas(rot, 'semAnt', 'semProx', S.semana >= segunda(hoje()), ['Semana anterior', 'Semana seguinte'])}
-  <section><div style="font-size:17px;font-weight:500">Média por dia</div><h1 class="num g56" style="margin:6px 0 8px">${s.media ? br(s.media) : '–'} <small>kcal</small></h1>
+  <section class="heroi"><div style="font-size:17px;font-weight:500">Média por dia</div><h1 class="num g56" style="margin:6px 0 8px">${s.media ? br(s.media) : '–'} <small>kcal</small></h1>
   <p class="suave">${s.media == null ? 'Aparece quando houver um dia completo, com duas refeições ou mais.' : dif == null ? `${s.ok.length} dias completos` : Math.abs(dif) <= 60 ? `Bem perto da meta de ${br(m.kcal)}` : `${br(Math.abs(dif))} kcal ${dif > 0 ? 'acima' : 'abaixo'} da meta de ${br(m.kcal)}`}</p></section>
   <div class="cartao"><svg role="img" aria-label="Calorias por dia: ${s.d.map(x => dataBr(x.dia, { weekday: 'long' }) + ' ' + (x.k ? br(x.k) : 'sem registro')).join(', ')}" width="100%" viewBox="0 0 318 178" font-size="13" text-anchor="middle">${barras}${m.kcal ? `<line x1="0" x2="318" y1="${y(m.kcal).toFixed(1)}" y2="${y(m.kcal).toFixed(1)}" stroke="#F2B33D" stroke-width="3"/><text x="0" y="12" text-anchor="start" fill="#24122B">Meta ${br(m.kcal)}</text>` : ''}</svg><p class="suave" style="margin-top:6px">Barra clara: hoje ou dia incompleto, fora da média.</p></div>
-  <div class="tres" style="gap:12px 12px;row-gap:18px">${mar(`${s.ok.length} de ${s.passados}`, 'dias completos', '#5B2A6E')}${mar(s.agua == null ? '–' : `${s.agua} de ${s.passados}`, 'água na meta', '#1F6FA8')}${mar(s.peso == null ? '–' : (s.peso >= .05 ? '+' : s.peso <= -.05 ? '−' : '') + br(Math.abs(s.peso), 1) + ' kg', 'peso médio', '#F2B33D')}${mar(s.prot ? br(s.prot) + ' g' : '–', 'proteína por dia', '#C7587A')}${mar(s.treinos, s.treinos === 1 ? 'dia com treino' : 'dias com treino', '#6E8A3A')}${mar(s.sono ? br(s.sono, 1) + ' h' : '–', 'sono médio', '#8E6BB0')}</div>
+  <div class="cartao tres" style="gap:12px;row-gap:18px">${mar(`${s.ok.length} de ${s.passados}`, 'dias completos', '#5B2A6E')}${mar(s.agua == null ? '–' : `${s.agua} de ${s.passados}`, 'água na meta', '#1F6FA8')}${mar(s.peso == null ? '–' : (s.peso >= .05 ? '+' : s.peso <= -.05 ? '−' : '') + br(Math.abs(s.peso), 1) + ' kg', 'peso médio', '#F2B33D')}${mar(s.prot ? br(s.prot) + ' g' : '–', 'proteína por dia', '#FF7F57')}${mar(s.treinos, s.treinos === 1 ? 'dia com treino' : 'dias com treino', '#6FA83A')}${mar(s.sono ? br(s.sono, 1) + ' h' : '–', 'sono médio', '#8E6BB0')}</div>
   <section class="dica"><h2>Para a próxima semana</h2><p>${esc(dicaSemana(s))}</p></section>`;
 }
 
@@ -203,11 +208,11 @@ function telaCorpo() {
   let corpo;
   if (e) {
     const gk = e.dados.massaGorda, mk = e.dados.massaMagra, d = ant ? e.dados.gordura - ant.dados.gordura : null;
-    corpo = `<section><p class="suave" style="font-size:15px">Exame de ${dataBr(e.dia)}</p><div style="font-size:17px;font-weight:500;margin-top:12px">Gordura corporal</div><h1 class="num g56" style="margin-top:6px">${br(e.dados.gordura, 1)}%</h1>
-    ${gk && mk ? `<div class="barra" aria-hidden="true"><i style="flex:${mk};background:var(--roxo)"></i><i style="flex:${gk};background:var(--amarelo)"></i></div><div class="entre" style="font-size:14px"><span>Massa magra ${br(mk, 1)} kg</span><span>Gordura ${br(gk, 1)} kg</span></div>` : ''}
+    corpo = `<section class="heroi"><p class="suave" style="font-size:15px">Exame de ${dataBr(e.dia)}</p><div style="font-size:17px;font-weight:500;margin-top:12px">Gordura corporal</div><h1 class="num g56" style="margin-top:6px">${br(e.dados.gordura, 1)}%</h1>
+    ${gk && mk ? `<div class="barra" aria-hidden="true"><i style="flex:${mk};background:#fff"></i><i style="flex:${gk};background:var(--amarelo)"></i></div><div class="entre" style="font-size:14px"><span>Massa magra ${br(mk, 1)} kg</span><span>Gordura ${br(gk, 1)} kg</span></div>` : ''}
     ${d != null ? `<p class="suave" style="margin-top:8px">${d === 0 ? 'Igual ao' : `${br(Math.abs(d), 1)} ${Math.abs(d) < 2 ? 'ponto' : 'pontos'} ${d < 0 ? 'a menos' : 'a mais'} que no`} exame de ${dataBr(ant.dia)}${ant.dados.massaMagra && mk ? `; massa magra ${mk >= ant.dados.massaMagra ? '+' : '−'}${br(Math.abs(mk - ant.dados.massaMagra), 1)} kg` : ''}. Compare exames do mesmo tipo.</p>` : ''}
     <div class="dois" style="margin-top:14px"><button class="contorno" data-a="folha" data-v="exame">Novo exame</button><button class="contorno" data-a="folha" data-v="historico">Histórico</button></div></section>`;
-  } else corpo = `<section><div style="font-size:17px;font-weight:500">Gordura corporal</div><p style="margin:6px 0 14px">Anote o resultado do exame para separar gordura de músculo e comparar com o próximo.</p><button class="contorno" data-a="folha" data-v="exame">Adicionar exame</button></section>`;
+  } else corpo = `<section class="heroi"><div style="font-size:17px;font-weight:500">Gordura corporal</div><p style="margin:6px 0 14px">Anote o resultado do exame para separar gordura de músculo e comparar com o próximo.</p><button class="contorno" data-a="folha" data-v="exame">Adicionar exame</button></section>`;
   const rel = ci && p.altura ? ci.dados.cintura / p.altura : null;
   const c = calculo();
   return `${corpo}
@@ -224,7 +229,7 @@ function telaConferir() {
   const d = S.draft, t = totItens(d.itens), temEst = d.itens.some(i => i.est);
   return `${d.foto ? `<img class="foto" src="${d.foto}" alt="Foto do prato">` : ''}
   <div class="entre topo"><button data-a="sairDraft" aria-label="Voltar sem salvar">${IC.esq}</button><h1 style="font-size:17px;font-weight:600">${esc(nomeRef(d.ref))}${d.dia !== hoje() ? `, ${dataBr(d.dia, { day: 'numeric', month: 'short' })}` : ''}</h1><span style="width:44px"></span></div>
-  <div class="entre" style="align-items:flex-end"><p class="suave" id="faixa">${faixa(t.k, d)}</p><div class="num g44"><span id="total">${br(t.k)}</span> <small>kcal</small></div></div>
+  <div class="entre heroi" style="align-items:flex-end"><p class="suave" id="faixa">${faixa(t.k, d)}</p><div class="num g44"><span id="total">${br(t.k)}</span> <small>kcal</small></div></div>
   ${d.pergunta ? `<section class="dica"><h2>${esc(d.pergunta)}</h2><p>Se teve, acrescente abaixo. A foto não mostra tudo.</p></section>` : ''}
   <div class="lista" style="padding-right:8px">${d.itens.length ? d.itens.map((i, n) => `<div class="item"><div class="n">${esc(i.nome)}<span id="k${n}">${linhaItem(i)}</span></div><button data-a="menos" data-v="${n}" aria-label="Diminuir ${esc(i.nome)}">−</button><input id="g${n}" data-g="${n}" inputmode="decimal" value="${br(i.g)}" aria-label="Gramas de ${esc(i.nome)}"><button data-a="mais" data-v="${n}" aria-label="Aumentar ${esc(i.nome)}">+</button></div>`).join('') : '<p class="suave" style="padding:18px 0">Nenhum alimento ainda.</p>'}</div>
   <div class="tres"><button class="contorno" data-a="folha" data-v="buscar">Buscar</button><button class="contorno" data-a="folha" data-v="texto">Escrever</button><button class="contorno" data-a="foto">Foto</button></div>
@@ -284,7 +289,7 @@ const FOLHAS = {
 function pintar() {
   const nav = ['hoje', 'semana', 'corpo'].includes(S.tela);
   const f = { hoje: telaHoje, semana: telaSemana, corpo: telaCorpo, conferir: telaConferir, entrar: telaEntrar, bloqueada: telaBloqueada, inicio: telaInicio }[S.tela];
-  $('#app').innerHTML = f() + (nav ? `<nav aria-label="Principal"><div><button data-a="ir" data-v="hoje" ${S.tela === 'hoje' ? 'aria-current="page"' : ''}>Hoje</button><button class="cam" data-a="registrar" aria-label="Registrar refeição" style="color:#fff">${IC.cam}</button><button data-a="ir" data-v="semana" ${S.tela === 'semana' ? 'aria-current="page"' : ''}>Semana</button><button data-a="ir" data-v="corpo" ${S.tela === 'corpo' ? 'aria-current="page"' : ''}>Corpo</button></div></nav>` : '');
+  $('#app').innerHTML = f() + (nav ? `<nav aria-label="Principal"><div><button data-a="ir" data-v="hoje" ${S.tela === 'hoje' ? 'aria-current="page"' : ''}>Hoje</button><button class="cam" data-a="registrar" aria-label="Registrar refeição">${IC.cam}</button><button data-a="ir" data-v="semana" ${S.tela === 'semana' ? 'aria-current="page"' : ''}>Semana</button><button data-a="ir" data-v="corpo" ${S.tela === 'corpo' ? 'aria-current="page"' : ''}>Corpo</button></div></nav>` : '');
 }
 let voltaFoco = null;
 function folha(n) {
@@ -340,7 +345,7 @@ async function lerIA(corpo, foto) {
 
 const A = {
   ir: v => { if (v === 'hoje') S.dia = hoje(); ir(v); }, folha: v => folha(v), fechar: () => folha(null),
-  diaAnt() { S.dia = soma(S.dia, -1); pintar(); }, diaProx() { if (S.dia < hoje()) S.dia = soma(S.dia, 1); pintar(); },
+  diaAnt() { S.dia = soma(S.dia, -7); pintar(); }, diaProx() { const d = soma(S.dia, 7), h = hoje(); S.dia = d > h ? h : d; pintar(); }, dia(v) { if (v <= hoje()) S.dia = v; pintar(); },
   semAnt() { S.semana = soma(S.semana, -7); pintar(); }, semProx() { S.semana = soma(S.semana, 7); pintar(); },
   agua(v) { Dados.gravar('agua', S.dia, { ml: +v, h: Date.now() }); pintar(); },
   aguaMenos() { const u = Dados.doDia('agua', S.dia).sort((a, b) => (a.dados.h || 0) - (b.dados.h || 0)).at(-1); if (u) Dados.apagar(u.id); pintar(); },
