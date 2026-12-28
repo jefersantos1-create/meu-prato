@@ -138,6 +138,34 @@ function dicaSemana(s) {
   return 'Boa semana. Mantenha o que funcionou e repita as refeições de que gostou.';
 }
 
+/* quantidades prontas para o que a foto mede mal: [texto, gramas] (valores aproximados) */
+const OPCOES = {}, opc = (ids, l) => ids.forEach(i => { OPCOES[i] = l; });
+opc([261, 262, 263, 264, 265, 266], [['Camada fina no pão', 5], ['Pão bem amanteigado', 10]]);
+opc([1006], [['Camada fina', 10], ['Camada grossa', 25]]);
+opc([1019], [['Camada fina', 10], ['Camada grossa', 20]]);
+opc([260], [['Um fio', 4], ['1 colher de sopa', 8], ['Bem regado', 15]]);
+opc([268, 269, 270, 272], [['Grelhado, pouco', 3], ['Refogado', 8], ['Fritura', 15]]);
+opc([492, 493, 494], [['1 colher de chá', 5], ['2 colheres de chá', 10], ['1 colher de sopa', 15]]);
+opc([507], [['1 colher de chá', 7], ['1 colher de sopa', 15]]);
+opc([501, 453], [['1 colher de chá', 8], ['1 colher de sopa', 20]]);
+opc([524, 1020], [['1 colher de chá', 5], ['1 colher de sopa', 15], ['2 colheres de sopa', 30]]);
+opc([447], [['1 colher de sopa', 15], ['3 colheres de sopa', 45]]);
+opc([159], [['Pouco', 40], ['1 concha', 80]]);
+opc([131, 122], [['1 colher de sopa', 15], ['3 colheres de sopa', 45]]);
+opc([464], [['Polvilhado', 5], ['Bastante', 15]]);
+opc([463, 467], [['1 fatia', 20], ['2 fatias', 40]]);
+opc([1002, 1003, 1004], [['Pingado', 50], ['Meio copo', 100], ['1 copo', 200]]);
+opc([471], [['Xícara pequena', 50], ['Xícara grande', 150]]);
+opc([480, 481, 482, 483, 215, 1015], [['1 copo', 200], ['1 lata', 350]]);
+opc([474], [['1 copo', 300], ['1 lata', 350], ['1 garrafa', 600]]);
+opc([1013], [['1 taça', 150], ['2 taças', 300]]);
+opc([1014], [['1 dose', 50], ['2 doses', 100]]);
+const FALTOU = { cafe: [261, 1006, 494, 1002], almoco: [260, 272, 131, 480], lanche: [261, 494, 215, 1006], jantar: [260, 272, 524, 480], outros: [480, 474, 494, 524] };
+const LIQUIDO = new Set([1002, 1003, 1004, 471, 480, 481, 482, 483, 215, 1015, 474, 1013, 1014]);
+const CURTO = { 261: 'Manteiga', 1006: 'Requeijão', 494: 'Açúcar', 1002: 'Leite', 260: 'Azeite', 272: 'Óleo do preparo', 131: 'Farofa', 480: 'Refrigerante', 215: 'Suco de laranja', 474: 'Cerveja', 524: 'Maionese', 471: 'Café', 159: 'Molho de tomate', 464: 'Queijo ralado', 447: 'Creme de leite', 1020: 'Ketchup' };
+const mesmoTipo = (a, b) => a === b || (OPCOES[a] && OPCOES[a] === OPCOES[b] && ![480, 481, 482, 483, 215, 1015, 524, 1020, 501, 453].includes(a));
+function sugestoes(d) { return [...new Set([...(d.sugestoes || []), ...FALTOU[d.ref]])].filter(i => ALIMENTOS.some(a => a[0] === i) && !d.itens.some(x => x.g > 0 && mesmoTipo(x.id, i))).slice(0, 5); }
+
 /* ---------- 4 telas ---------- */
 const S = { tela: 'abrindo', dia: hoje(), semana: segunda(hoje()), folha: null, draft: null, msg: '' };
 const IC = {
@@ -226,8 +254,8 @@ function telaConferir() {
   return `${d.foto ? `<img class="foto" src="${d.foto}" alt="Foto do prato">` : ''}
   <div class="entre topo"><button data-a="sairDraft" aria-label="Voltar sem salvar">${IC.esq}</button><h1 style="font-size:17px;font-weight:600">${esc(nomeRef(d.ref))}${d.dia !== hoje() ? `, ${dataBr(d.dia, { day: 'numeric', month: 'short' })}` : ''}</h1><span style="width:44px"></span></div>
   <div class="entre heroi" style="align-items:flex-end"><p class="suave" id="faixa">${faixa(t.k, d)}</p><div class="num g44"><span id="total">${br(t.k)}</span> <small>kcal</small></div></div>
-  ${d.pergunta ? `<section class="dica"><h2>${esc(d.pergunta)}</h2><p>Se teve, acrescente abaixo. A foto não mostra tudo.</p></section>` : ''}
-  <div class="lista" style="padding-right:8px">${d.itens.length ? d.itens.map((i, n) => `<div class="item"><div class="n">${esc(i.nome)}<span id="k${n}">${linhaItem(i)}</span></div><button data-a="menos" data-v="${n}" aria-label="Diminuir ${esc(i.nome)}">−</button><input id="g${n}" data-g="${n}" inputmode="decimal" value="${br(i.g)}" aria-label="Gramas de ${esc(i.nome)}"><button data-a="mais" data-v="${n}" aria-label="Aumentar ${esc(i.nome)}">+</button></div>`).join('') : '<p class="suave" style="padding:18px 0">Nenhum alimento ainda.</p>'}</div>
+  <div class="lista" style="padding-right:8px">${d.itens.length ? d.itens.map((i, n) => `<div class="item"><div class="n">${esc(i.nome)}<span id="k${n}">${linhaItem(i)}</span></div><button data-a="menos" data-v="${n}" aria-label="Diminuir ${esc(i.nome)}">−</button><input id="g${n}" data-g="${n}" inputmode="decimal" value="${br(i.g)}" aria-label="Gramas de ${esc(i.nome)}"><button data-a="mais" data-v="${n}" aria-label="Aumentar ${esc(i.nome)}">+</button>${OPCOES[i.id] ? `<div class="opcoes" role="group" aria-label="Quantidade de ${esc(i.nome)}">${OPCOES[i.id].map(o => `<button data-a="opcao" data-v="${n}:${o[1]}" aria-pressed="${i.g === o[1]}">${o[0]}<span>${o[1]} ${LIQUIDO.has(i.id) ? 'ml' : 'g'}</span></button>`).join('')}</div>` : ''}</div>`).join('') : '<p class="suave" style="padding:18px 0">Nenhum alimento ainda.</p>'}</div>
+  <section class="dica"><h2>${esc(d.pergunta || 'Faltou algo?')}</h2><p>Toque para acrescentar e depois escolha a quantidade.</p><div class="chips">${sugestoes(d).map(i => `<button data-a="faltou" data-v="${i}">+ ${esc(CURTO[i] || ALIMENTOS.find(a => a[0] === i)[1])}</button>`).join('')}</div></section>
   <div class="tres"><button class="contorno" data-a="folha" data-v="buscar">Buscar</button><button class="contorno" data-a="folha" data-v="texto">Escrever</button><button class="contorno" data-a="foto">Foto</button></div>
   <p class="suave">Quantidade em gramas. Zere para tirar um alimento.${temEst ? ' Os marcados com “estimado” não estão na tabela.' : ''}</p>
   <button class="cheio" data-a="salvarRef">Salvar ${esc(nomeRef(d.ref).toLowerCase())}</button>
@@ -264,7 +292,7 @@ const FOLHAS = {
   registrar: () => { const fav = Dados.todos('favorito'); return `<h2>Registrar</h2><label>Refeição<select id="qualRef">${REF.map(r => `<option value="${r[0]}" ${S.ref === r[0] ? 'selected' : ''}>${r[1]}</option>`).join('')}</select></label><button class="cheio" data-a="foto">${IC.cam}Fotografar prato</button><div class="tres"><button class="contorno" data-a="galeria">Galeria</button><button class="contorno" data-a="irTexto">Escrever</button><button class="contorno" data-a="irBuscar">Buscar</button></div><p class="suave">Dica: deixe o garfo ao lado do prato e fotografe de cima. A foto é lida e descartada.</p>${fav.length ? `<h2>Pratos habituais</h2><div class="lista">${fav.map(f => `<div class="linha"><button class="cresce" data-a="usarFav" data-v="${f.id}" style="text-align:left;min-height:52px">${esc(f.dados.nome)} <span class="suave">${br(totItens(f.dados.itens).k)} kcal</span></button><button class="acao" data-a="apagarFav" data-v="${f.id}" aria-label="Tirar ${esc(f.dados.nome)}">Tirar</button></div>`).join('')}</div>` : ''}`; },
   texto: () => `<form data-f="texto"><h2>O que você comeu?</h2><label>Escreva ou use o microfone do teclado<textarea name="texto" maxlength="600" required placeholder="2 colheres de arroz, 1 concha de feijão, um bife e salada com azeite"></textarea></label><p class="erro" role="alert"></p><button class="cheio">Calcular</button></form>`,
   buscar: () => `<h2>Buscar alimento</h2><input class="busca" id="busca" type="search" placeholder="Ex.: feijão, ovo, banana" aria-label="Buscar alimento" autocomplete="off"><div id="achados"><p class="suave">Digite ao menos 2 letras.</p></div><button class="acao" data-a="folha" data-v="manual">Não achei: digitar pelo rótulo</button>`,
-  porcao: () => { const a = S.alim; return `<form data-f="porcao"><h2>${esc(a[1])}</h2><p class="suave">${br(a[2])} kcal em 100 g${a[0] > 1000 ? ', valor médio' : ''}</p>${a[7] ? `<div class="tres">${[1, 2, 3].map(n => `<button type="button" class="contorno" data-a="medida" data-v="${n * a[8]}">${n} × ${esc(a[7])}</button>`).join('')}</div>` : ''}<label>Quantidade em gramas<input name="g" inputmode="decimal" value="${a[8] ? br(a[8], a[8] % 1 ? 1 : 0) : 100}" required></label><p class="erro" role="alert"></p><button class="cheio">Acrescentar</button></form>`; },
+  porcao: () => { const a = S.alim; return `<form data-f="porcao"><h2>${esc(a[1])}</h2><p class="suave">${br(a[2])} kcal em 100 g${a[0] > 1000 ? ', valor médio' : ''}</p>${OPCOES[a[0]] ? `<div class="opcoes">${OPCOES[a[0]].map(o => `<button type="button" data-a="medida" data-v="${o[1]}">${o[0]}<span>${o[1]} ${LIQUIDO.has(a[0]) ? 'ml' : 'g'}</span></button>`).join('')}</div>` : a[7] ? `<div class="tres">${[1, 2, 3].map(n => `<button type="button" class="contorno" data-a="medida" data-v="${n * a[8]}">${n} × ${esc(a[7])}</button>`).join('')}</div>` : ''}<label>Quantidade em gramas<input name="g" inputmode="decimal" value="${a[8] ? br(a[8], a[8] % 1 ? 1 : 0) : 100}" required></label><p class="erro" role="alert"></p><button class="cheio">Acrescentar</button></form>`; },
   manual: () => `<form data-f="manual"><h2>Pelo rótulo</h2><p class="suave">Copie a coluna de 100 g (ou 100 ml) da tabela nutricional.</p><label>Nome<input name="nome" maxlength="60" required></label><div class="dois"><label>Calorias<input name="k" inputmode="decimal" required></label><label>Proteína, g<input name="p" inputmode="decimal"></label><label>Carboidrato, g<input name="c" inputmode="decimal"></label><label>Gordura, g<input name="l" inputmode="decimal"></label><label>Fibra, g<input name="f" inputmode="decimal"></label><label>Quanto comeu, g<input name="g" inputmode="decimal" required></label></div><p class="erro" role="alert"></p><button class="cheio">Acrescentar</button></form>`,
   favorito: () => `<form data-f="favorito"><h2>Guardar prato habitual</h2><label>Nome<input name="nome" maxlength="40" required placeholder="Café de todo dia"></label><button class="cheio">Guardar</button></form>`,
   peso: () => `<form data-f="peso"><h2>Registrar peso</h2><p class="suave">De preferência ao acordar, sempre na mesma balança. O app mostra a média de 7 dias.</p><div class="dois">${dataCampo(hoje())}<label>Peso, kg<input name="kg" inputmode="decimal" required></label></div><p class="erro" role="alert"></p><button class="cheio">Salvar</button></form>`,
@@ -308,7 +336,7 @@ function abrirDraft(ref, itens = [], extra = {}) {
 const refEscolhida = () => $('#qualRef')?.value || S.ref || refPelaHora();
 const itemDe = (a, g, ia) => ({ id: a[0], nome: a[1], g, k: a[2], p: a[3], c: a[4], l: a[5], f: a[6], ...(ia ? { ia: 1 } : {}) });
 function acrescentar(itens, extra = {}) { if (S.tela === 'conferir' && S.draft) { S.draft.itens.push(...itens); S.draft.mudou = true; Object.assign(S.draft, extra); } else abrirDraft(S.ref || refPelaHora(), itens, extra); folha(null); ir('conferir'); }
-function mudaG(n, g, input) { const i = S.draft.itens[n]; i.g = Math.max(0, Math.min(5000, g)); S.draft.mudou = true; if (!input) $('#g' + n).value = br(i.g); $('#k' + n).textContent = linhaItem(i); const t = totItens(S.draft.itens); $('#total').textContent = br(t.k); $('#faixa').textContent = faixa(t.k, S.draft); }
+function mudaG(n, g, input) { const i = S.draft.itens[n]; i.g = Math.max(0, Math.min(5000, g)); S.draft.mudou = true; if (!input) $('#g' + n).value = br(i.g); $('#k' + n).textContent = linhaItem(i); $('#g' + n).closest('.item').querySelectorAll('.opcoes button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.v.split(':')[1] === i.g)); const t = totItens(S.draft.itens); $('#total').textContent = br(t.k); $('#faixa').textContent = faixa(t.k, S.draft); }
 
 async function reduzir(arq) {
   const url = URL.createObjectURL(arq);
@@ -325,7 +353,7 @@ async function lerIA(corpo, foto) {
   const n = ++leitura; folha('lendo');
   let r, erro;
   try {
-    if (DEMO) { await new Promise(z => setTimeout(z, 900)); r = window.DEMO_IA ? window.DEMO_IA(corpo) : { itens: [{ id: 3, nome: 'Arroz branco', gramas: 120 }, { id: 561, nome: 'Feijão', gramas: 100 }, { id: 410, nome: 'Frango grelhado', gramas: 110 }, { id: 260, nome: 'Azeite', gramas: 8 }], pergunta: 'Teve suco ou refrigerante?' }; }
+    if (DEMO) { await new Promise(z => setTimeout(z, 900)); r = window.DEMO_IA ? window.DEMO_IA(corpo) : { itens: [{ id: 3, nome: 'Arroz branco', gramas: 120 }, { id: 561, nome: 'Feijão', gramas: 100 }, { id: 410, nome: 'Frango grelhado', gramas: 110 }, { id: 260, nome: 'Azeite', gramas: 8 }], pergunta: 'Teve suco ou refrigerante?', sugestoes: [480, 215] }; }
     else {
       const { data: { session } } = await sb.auth.getSession(); if (!session) throw { erro: 'login' };
       const x = await fetch(CONFIG.url + '/functions/v1/ler-prato', { method: 'POST', headers: { Authorization: 'Bearer ' + session.access_token, apikey: CONFIG.chave, 'Content-Type': 'application/json' }, body: JSON.stringify(corpo) });
@@ -336,7 +364,7 @@ async function lerIA(corpo, foto) {
   if (!erro && !r.itens?.length) erro = 'Não encontrei comida. Tente outra foto ou escreva o que comeu.';
   if (erro) { folha(null); aviso(erro, 'Buscar', () => { if (S.tela !== 'conferir') { abrirDraft(S.ref || refPelaHora()); ir('conferir'); } folha('buscar'); }); return; }
   const lim = (v, m) => Math.max(0, Math.min(m, Number(v) || 0));
-  acrescentar(r.itens.slice(0, 25).map(i => { const a = ALIMENTOS.find(z => z[0] === i.id), g = Math.round(lim(i.gramas, 3000)); return a ? itemDe(a, g, true) : { id: 0, nome: String(i.nome || 'Alimento').slice(0, 60), g, k: lim(i.kcal, 900), p: lim(i.proteina, 100), c: lim(i.carboidrato, 100), l: lim(i.gordura, 100), f: lim(i.fibra, 100), ia: 1, est: 1 }; }), { foto: foto || S.draft?.foto, pergunta: String(r.pergunta || '').slice(0, 140) });
+  acrescentar(r.itens.slice(0, 25).map(i => { const a = ALIMENTOS.find(z => z[0] === i.id), g = Math.round(lim(i.gramas, 3000)); return a ? itemDe(a, g, true) : { id: 0, nome: String(i.nome || 'Alimento').slice(0, 60), g, k: lim(i.kcal, 900), p: lim(i.proteina, 100), c: lim(i.carboidrato, 100), l: lim(i.gordura, 100), f: lim(i.fibra, 100), ia: 1, est: 1 }; }), { foto: foto || S.draft?.foto, pergunta: String(r.pergunta || '').slice(0, 90), sugestoes: (r.sugestoes || []).map(Number) });
 }
 
 const A = {
@@ -353,6 +381,8 @@ const A = {
   alimento(v) { S.alim = ALIMENTOS.find(a => a[0] === +v); folha('porcao'); },
   medida(v) { document.querySelector('.folha [name=g]').value = br(+v, +v % 1 ? 1 : 0); },
   menos(v) { const i = S.draft.itens[+v]; mudaG(+v, i.g - (i.g <= 20 ? 1 : 10)); }, mais(v) { const i = S.draft.itens[+v]; mudaG(+v, i.g + (i.g < 20 ? 1 : 10)); },
+  opcao(v) { const [n, g] = v.split(':').map(Number); mudaG(n, g); },
+  faltou(v) { const a = ALIMENTOS.find(x => x[0] === +v), o = OPCOES[a[0]]; S.draft.itens.push(itemDe(a, o ? o[0][1] : a[8] || 50)); S.draft.mudou = true; const y = scrollY; pintar(); scrollTo(0, y); $('#g' + (S.draft.itens.length - 1))?.closest('.item').scrollIntoView({ block: 'center' }); },
   salvarRef() {
     const d = S.draft, its = d.itens.filter(i => i.g > 0); if (!its.length && !d.id) return aviso('Acrescente um alimento antes de salvar.');
     if (its.length) Dados.gravar('refeicao', d.dia, { ref: d.ref, itens: its }, d.id); else Dados.apagar(d.id);

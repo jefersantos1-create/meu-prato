@@ -46,6 +46,12 @@ nav .cam{width:60px;height:60px;border-radius:30px;background:var(--amarelo);col
 .item .n{flex:1;font-weight:500;line-height:1.25;padding:8px 0}.item .n span{display:block;font-weight:400;font-size:13px;color:var(--suave);margin-top:2px}
 .item button{width:44px;height:44px;color:var(--roxo);font-size:24px;line-height:1;flex:none}
 .item input{width:58px;height:44px;text-align:center;border:1px solid var(--vazio);border-radius:10px;background:#fff;font-weight:600;padding:0}
+.item{flex-wrap:wrap}.item .n{flex:1 1 120px}
+.opcoes{display:flex;flex-wrap:wrap;gap:8px;width:100%;padding:0 8px 12px 0}
+.opcoes button{width:auto;height:auto;min-height:44px;border:1px solid var(--borda);border-radius:14px;padding:6px 12px;font-size:14px;font-weight:500;line-height:1.2;color:var(--tinta);text-align:left;background:#fff}
+.opcoes span{display:block;font-size:12px;font-weight:400;color:var(--suave);margin-top:1px}
+.opcoes [aria-pressed=true]{background:var(--roxo);border-color:var(--roxo);color:#fff}.opcoes [aria-pressed=true] span{color:#E2D2EB}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.chips button{min-height:44px;border-radius:22px;background:#fff;padding:0 16px;font-size:15px;font-weight:600}
 .veu{position:fixed;inset:0;background:rgb(36 18 43/.45);z-index:10;display:flex;align-items:flex-end;justify-content:center}
 .folha{background:var(--fundo);border-radius:24px 24px 0 0;width:100%;max-width:480px;max-height:92dvh;overflow-y:auto;padding:20px 20px calc(24px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:14px;overscroll-behavior:contain}
 label{display:flex;flex-direction:column;gap:6px;font-size:15px;font-weight:500}
